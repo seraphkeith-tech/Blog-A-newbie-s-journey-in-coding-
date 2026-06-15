@@ -1,0 +1,143 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // 1. Global Default-Deny Catch-All Security Net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Helper Functions (Phase 3 primitives) ---
+    
+    // Validates document identifier format and length limits, preventing resource poisoning
+    function isValidId(id) { 
+      return id is string && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$'); 
+    }
+    
+    // Returns the incoming resource data mapping
+    function incoming() { 
+      return request.resource.data; 
+    }
+    
+    // Returns the existing resource data mapping
+    function existing() { 
+      return resource.data; 
+    }
+    
+    // Checks if the active client has a registered authentication token
+    function isSignedIn() { 
+      return request.auth != null; 
+    }
+    
+    // Enforces checked Admin permissions for Keith's email address
+    function isAdmin() { 
+      return isSignedIn() && 
+             request.auth.token.email == 'seraphkeith@gmail.com' && 
+             request.auth.token.email_verified == true;
+    }
+
+    // --- Entities Validation Functions (The 'Anti-Update-Gap' Pillar) ---
+
+    // Validates the shape and format of BlogPosts
+    function isValidBlogPost(data) {
+      return data.id is string && isValidId(data.id) &&
+             data.title is string && data.title.size() <= 200 && data.title.size() >= 1 &&
+             data.content is string && data.content.size() <= 60000 &&
+             data.excerpt is string && data.excerpt.size() <= 500 &&
+             data.tags is list && data.tags.size() <= 10 &&
+             data.createdAt is string && data.createdAt.size() >= 20 && data.createdAt.size() <= 40;
+    }
+
+    // Validates the shape and format of blog Comments
+    function isValidComment(data) {
+      return data.id is string && isValidId(data.id) &&
+             data.postId is string && isValidId(data.postId) &&
+             data.authorName is string && data.authorName.size() >= 2 && data.authorName.size() <= 50 &&
+             data.content is string && data.content.size() >= 2 && data.content.size() <= 1000 &&
+             data.createdAt is string && data.createdAt.size() >= 20 && data.createdAt.size() <= 40;
+    }
+
+    // Validates the shape of active collaborative Draft workspaces
+    function isValidCollabDraft(data) {
+      return data.id is string && isValidId(data.id) &&
+             data.title is string && data.title.size() <= 150 &&
+             data.content is string && data.content.size() <= 25000 &&
+             data.updatedBy is string && data.updatedBy.size() <= 50 &&
+             data.updatedAt is string && data.updatedAt.size() >= 20 && data.updatedAt.size() <= 40;
+    }
+
+    // Validates shape of heartbeat presence logs
+    function isValidPresence(data) {
+      return data.id is string && isValidId(data.id) &&
+             data.userName is string && data.userName.size() <= 50 &&
+             data.color is string && data.color.size() <= 30 &&
+             data.activePostId is string && data.activePostId.size() <= 128 &&
+             data.lastActive is string && data.lastActive.size() >= 20 && data.lastActive.size() <= 40;
+    }
+
+    // --- Path Specific Match Groups ---
+
+    // Public educational posts authored by Keith Kazungu
+    match /posts/{postId} {
+      allow get: if isValidId(postId);
+      allow list: if true;
+      
+      allow create: if isValidId(postId) && 
+                      isValidBlogPost(incoming()) && 
+                      isAdmin();
+      
+      allow update: if isValidBlogPost(incoming()) && (
+                      isAdmin() || 
+                      (
+                        incoming().diff(existing()).affectedKeys().hasOnly(['likesCount']) && 
+                        incoming().likesCount is int &&
+                        incoming().likesCount >= 0 &&
+                        incoming().createdAt == existing().createdAt
+                      )
+                    );
+                    
+      allow delete: if isValidId(postId) && isAdmin();
+    }
+
+    // Live public discussion comments
+    match /comments/{commentId} {
+      allow get: if isValidId(commentId);
+      allow list: if true;
+      
+      allow create: if isValidId(commentId) && 
+                      isValidComment(incoming());
+                      
+      allow update: if false; // Comments are immutable logs
+      
+      allow delete: if isValidId(commentId) && isAdmin();
+    }
+
+    // Shared Markdown collaborative draft logs
+    match /collab_drafts/{draftId} {
+      allow get: if isValidId(draftId);
+      allow list: if true;
+      
+      allow create: if isValidId(draftId) && 
+                      isValidCollabDraft(incoming());
+      
+      allow update: if isValidCollabDraft(incoming()) && 
+                      (
+                        isAdmin() ||
+                        incoming().diff(existing()).affectedKeys().hasOnly(['content', 'title', 'updatedBy', 'updatedAt'])
+                      );
+                      
+      allow delete: if isValidId(draftId) && isAdmin();
+    }
+
+    // Active cursor & user session tracking files
+    match /presence/{presenceId} {
+      allow get: if isValidId(presenceId);
+      allow list: if true;
+      
+      allow create, update: if isValidId(presenceId) && 
+                              isValidPresence(incoming());
+                              
+      allow delete: if isValidId(presenceId);
+    }
+  }
+}

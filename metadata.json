@@ -1,0 +1,6 @@
+{
+  "name": "Keith Kazungu Blog",
+  "description": "Real-time blog and collaborative Markdown co-authoring workspace detailing Keith Kazungu's software education journey, struggles, and scaling strategies at Starehe Technical Training Institute.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

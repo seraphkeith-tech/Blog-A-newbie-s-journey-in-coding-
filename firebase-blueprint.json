@@ -1,0 +1,146 @@
+{
+  "entities": {
+    "BlogPost": {
+      "title": "BlogPost",
+      "description": "A blog post details Keith's software journey, struggle, and scalable engineering.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier of the post"
+        },
+        "title": {
+          "type": "string",
+          "description": "The post's title"
+        },
+        "content": {
+          "type": "string",
+          "description": "Main body written in rich Markdown formatting"
+        },
+        "excerpt": {
+          "type": "string",
+          "description": "Short overview summarizing the lesson"
+        },
+        "tags": {
+          "type": "array",
+          "description": "Technologies highlighted"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the post was added"
+        },
+        "likesCount": {
+          "type": "integer",
+          "description": "Total reader appreciation count"
+        }
+      },
+      "required": ["id", "title", "content", "excerpt"]
+    },
+    "Comment": {
+      "title": "Comment",
+      "description": "A public message or collaborative comment syncing on a blog post in real-time.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique identifier of the comment"
+        },
+        "postId": {
+          "type": "string",
+          "description": "Associated post identifier"
+        },
+        "authorName": {
+          "type": "string",
+          "description": "The user's display name"
+        },
+        "content": {
+          "type": "string",
+          "description": "Text content of the comment"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When the comment was composed"
+        }
+      },
+      "required": ["id", "postId", "authorName", "content"]
+    },
+    "CollabDraft": {
+      "title": "CollabDraft",
+      "description": "A draft item for real-time collaborative editing using Markdown.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique draft identifier"
+        },
+        "title": {
+          "type": "string",
+          "description": "Title of the work-in-progress"
+        },
+        "content": {
+          "type": "string",
+          "description": "The markdown content which changes in real-time"
+        },
+        "updatedBy": {
+          "type": "string",
+          "description": "The username of the last modifier"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "When it was last revised"
+        }
+      },
+      "required": ["id", "title", "content"]
+    },
+    "Presence": {
+      "title": "Presence",
+      "description": "Presence tracker indicating user session, client color, and active drafting focus.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "description": "Unique session ID"
+        },
+        "userName": {
+          "type": "string",
+          "description": "Active user's chosen workspace name"
+        },
+        "color": {
+          "type": "string",
+          "description": "Assigned display color code"
+        },
+        "activePostId": {
+          "type": "string",
+          "description": "Current post edit focus"
+        },
+        "lastActive": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last heartbeat tick"
+        }
+      },
+      "required": ["id", "userName", "color", "lastActive"]
+    }
+  },
+  "firestore": {
+    "posts": {
+      "schema": "BlogPost",
+      "description": "Public educational articles authored"
+    },
+    "comments": {
+      "schema": "Comment",
+      "description": "Real-time blog comments and feedback logs"
+    },
+    "collab_drafts": {
+      "schema": "CollabDraft",
+      "description": "Shared scratchpads for real-time markdown editing sessions"
+    },
+    "presence": {
+      "schema": "Presence",
+      "description": "Heartbeat and cursor synchronization logs"
+    }
+  }
+}
